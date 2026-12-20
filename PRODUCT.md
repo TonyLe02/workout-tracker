@@ -36,6 +36,7 @@ Desktop is the second-class citizen but a real one: every logging action has a k
 - **XP**: 1 per rep, 0.5 per calorie, plus achievement rewards. Achievement rewards feed back into total XP, so unlocks are evaluated repeatedly until a pass unlocks nothing new (`src/store/workout-store.ts`).
 - **Levels** follow a cumulative curve: level *L* needs `100 × (L−1)L / 2` total XP.
 - **Achievements** never state their threshold in data, only a `requirement` predicate. Progress is recovered from the predicate itself and verified before display (`src/lib/milestones.ts`) — do not duplicate thresholds by hand.
+- **Wrapped** (`src/lib/wrapped.ts`, `src/components/wrapped/`): a Spotify-Wrapped-style story of the year, opened from a dashboard banner in December and January (January shows the year that just ended). Everything is computed from the log when it opens; achievement unlock dates come from replaying the log day by day, since none are stored. Cards with nothing to say are skipped. No streaks here either.
 - **Storage**: localStorage when signed out; Supabase `profiles` + `workouts` when signed in with Google. Local and remote are merged by entry id, never replaced.
 
 ## Standing constraints

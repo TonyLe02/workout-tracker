@@ -28,7 +28,13 @@ interface WorkoutStore {
   clearNewAchievements: () => void;
   getWorkoutsForDate: (date: string) => WorkoutEntry[];
   getWorkoutsForWeek: () => WorkoutEntry[];
-  getTodayStats: () => { reps: number; activeKcal: number; totalKcal: number; kcal: number };
+  getTodayStats: () => {
+    reps: number;
+    activeKcal: number;
+    totalKcal: number;
+    kcal: number;
+    repsKcal: number;
+  };
 }
 
 const DEFAULT_STATS: UserStats = {
@@ -48,7 +54,7 @@ const DEFAULT_GOAL: DailyGoal = {
   activeKcal: 300,
 };
 
-function calculateStatsFromWorkouts(workouts: WorkoutEntry[]): UserStats {
+export function calculateStatsFromWorkouts(workouts: WorkoutEntry[]): UserStats {
   const totalReps = workouts.reduce((sum, workout) => sum + workout.reps, 0);
 
   // Group workouts by date and sum kcal per day (same additive rule as reps)
@@ -223,11 +229,17 @@ export const useWorkoutStore = create<WorkoutStore>()(
         // Total kcal is the max of summed active vs summed total for the day
         const kcal = Math.max(activeKcal, totalKcal);
 
+        // The part of activeKcal that came from logging reps (1 kcal per rep).
+        const repsKcal = todayWorkouts
+          .filter(isKcalFromReps)
+          .reduce((sum, w) => sum + w.activeKcal, 0);
+
         return {
           reps: todayWorkouts.reduce((sum, w) => sum + w.reps, 0),
           activeKcal,
           totalKcal,
           kcal, // The display value: max(activeKcal, totalKcal)
+          repsKcal,
         };
       },
     }),

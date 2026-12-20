@@ -237,6 +237,66 @@ textarea {
   animation: pop-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Wrapped story: each card's pieces rise in one after another (delay inline),
+   and soft shapes drift behind the type. */
+@keyframes wrapped-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wrapped-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wrapped-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(18px, -22px) rotate(12deg);
+  }
+}
+
+@keyframes wrapped-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.animate-wrapped-rise {
+  animation: wrapped-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-wrapped-zoom {
+  animation: wrapped-zoom 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-wrapped-drift {
+  animation: wrapped-drift 9s ease-in-out infinite;
+}
+
+.animate-wrapped-grow {
+  transform-origin: bottom;
+  animation: wrapped-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-level-up,
   .animate-streak-fire,
@@ -246,7 +306,11 @@ textarea {
   .animate-goal-complete-pulse,
   .animate-goal-complete-breathe,
   .animate-pop-in,
-  .animate-confetti {
+  .animate-confetti,
+  .animate-wrapped-rise,
+  .animate-wrapped-zoom,
+  .animate-wrapped-drift,
+  .animate-wrapped-grow {
     animation: none !important;
   }
 

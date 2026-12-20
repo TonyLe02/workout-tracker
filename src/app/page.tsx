@@ -2,7 +2,7 @@
 
 // React/Next.js
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 // External libraries
 import { format, subDays } from 'date-fns';
@@ -34,11 +34,14 @@ import { Toaster, showToast } from '@/components/Toaster';
 import { TodayLog } from '@/components/TodayLog';
 import { TopTracks } from '@/components/TopTracks';
 import { WeeklyChart } from '@/components/WeeklyChart';
+import { WrappedBanner } from '@/components/wrapped/WrappedBanner';
+import { WrappedStory } from '@/components/wrapped/WrappedStory';
 
 // Utils/Helpers
 import { kcalForReps, sumKcalForDay } from '@/lib/kcal';
 import { secureGet } from '@/lib/secure-storage';
 import { getSpotifyAuthUrl } from '@/lib/spotify';
+import { buildWrapped, hasWrappedData, isWrappedSeason, wrappedYear } from '@/lib/wrapped';
 import {
   fetchProfile,
   fetchWorkouts,
@@ -244,6 +247,22 @@ export default function Home() {
     hydrateData,
     setDailyGoal,
   } = useWorkoutStore();
+
+  // Wrapped: a banner in December and January; the story's numbers (a replay
+  // of the whole log) are only computed while it is open.
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+  const wrappedYearValue = wrappedYear(new Date());
+  const showWrappedBanner = useMemo(
+    () =>
+      mounted &&
+      isWrappedSeason(new Date()) &&
+      hasWrappedData(workouts, wrappedYearValue),
+    [mounted, workouts, wrappedYearValue]
+  );
+  const wrappedData = useMemo(
+    () => (wrappedOpen ? buildWrapped(workouts, wrappedYearValue) : null),
+    [wrappedOpen, workouts, wrappedYearValue]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -614,8 +633,8 @@ export default function Home() {
     });
 
     const parts: string[] = [];
-    if (activeKcal > 0) parts.push(`${activeKcal.toLocaleString()} active`);
-    if (totalKcal > 0) parts.push(`${totalKcal.toLocaleString()} total`);
+    if (activeKcal > 0) parts.push(`${activeKcal.toLocaleString()} cardio`);
+    if (totalKcal > 0) parts.push(`${totalKcal.toLocaleString()} watch total`);
     const detail = parts.length > 0 ? `${parts.join(' · ')} kcal` : undefined;
 
     showToast({
@@ -1170,6 +1189,10 @@ export default function Home() {
 
         {workouts.length === 0 && <EmptyStateHero name={userName} />}
 
+        {showWrappedBanner && (
+          <WrappedBanner year={wrappedYearValue} onOpen={() => setWrappedOpen(true)} />
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="space-y-6">
             <div ref={calculatorSentinelRef}>
@@ -1178,7 +1201,11 @@ export default function Home() {
             <div ref={restTimerSentinelRef}>
               <RestTimer />
             </div>
-            <KcalInput onSubmit={handleAddKcal} />
+            <KcalInput
+              onSubmit={handleAddKcal}
+              repsKcalToday={todayStats.repsKcal}
+              kcalToday={todayStats.kcal}
+            />
             <TodayLog workouts={workouts} onDelete={deleteWorkout} onEdit={editWorkout} />
           </div>
 
@@ -1281,6 +1308,13 @@ export default function Home() {
       />
       <KeyboardHelp />
       <Toaster />
+      {wrappedData && (
+        <WrappedStory
+          data={wrappedData}
+          name={userName}
+          onClose={() => setWrappedOpen(false)}
+        />
+      )}
     </main>
   );
 }

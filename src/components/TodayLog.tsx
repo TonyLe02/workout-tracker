@@ -5,6 +5,8 @@ import { format, subDays } from 'date-fns';
 
 import { Check, Clock, Dumbbell, Flame, Heart, Pencil, Trash2, X, Zap } from 'lucide-react';
 
+import { isKcalFromReps } from '@/lib/kcal';
+
 import type { WorkoutEntry } from '@/types/workout';
 
 type DayTab = 'today' | 'yesterday';
@@ -30,7 +32,9 @@ function describeEntry(entry: WorkoutEntry) {
   }
   if (entry.activeKcal > 0) {
     parts.push({
-      label: `${entry.activeKcal.toLocaleString()} active kcal`,
+      label: isKcalFromReps(entry)
+        ? `${entry.activeKcal.toLocaleString()} kcal`
+        : `${entry.activeKcal.toLocaleString()} active kcal`,
       icon: Zap,
       color: 'text-yellow-500',
     });
@@ -111,7 +115,8 @@ export function TodayLog({ workouts, onDelete, onEdit }: TodayLogProps) {
     }
     const updates: Partial<Pick<WorkoutEntry, 'reps' | 'activeKcal' | 'totalKcal'>> = {};
     if (entry.reps > 0) updates.reps = Math.max(0, parseInt(editValues.reps, 10) || 0);
-    if (entry.activeKcal > 0)
+    // Calories that came from reps follow them in the store; no separate value.
+    if (entry.activeKcal > 0 && !isKcalFromReps(entry))
       updates.activeKcal = Math.max(0, parseInt(editValues.activeKcal, 10) || 0);
     if (entry.totalKcal > 0)
       updates.totalKcal = Math.max(0, parseInt(editValues.totalKcal, 10) || 0);
@@ -208,7 +213,7 @@ export function TodayLog({ workouts, onDelete, onEdit }: TodayLogProps) {
                         <span className="text-xs text-text-secondary">reps</span>
                       </label>
                     )}
-                    {entry.activeKcal > 0 && (
+                    {entry.activeKcal > 0 && !isKcalFromReps(entry) && (
                       <label className="flex items-center gap-1.5 text-sm">
                         <Zap className="w-3.5 h-3.5 text-yellow-500" />
                         <input

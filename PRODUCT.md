@@ -31,6 +31,7 @@ Desktop is the second-class citizen but a real one: every logging action has a k
 ## Rules of the domain
 
 - **Reps accumulate** across entries for a day.
+- **Reps carry their calories**: logging reps also logs `reps × 1` active kcal on the same entry (`KCAL_PER_REP` in `src/lib/kcal.ts`), because 50 reps burn about 50 kcal and a second tap was redundant. The value is stored at log time, not derived on read, so days logged before 2026-12-20 (calories entered separately) are not double counted. Editing the reps of such an entry moves its kcal with them. The calorie card stays for a tracker's total.
 - **Calories** are summed per day as `max(sum of active, sum of total)` — a tracker's "total" already contains its "active", so adding them would double count (`src/lib/kcal.ts`).
 - **XP**: 1 per rep, 0.5 per calorie, plus achievement rewards. Achievement rewards feed back into total XP, so unlocks are evaluated repeatedly until a pass unlocks nothing new (`src/store/workout-store.ts`).
 - **Levels** follow a cumulative curve: level *L* needs `100 × (L−1)L / 2` total XP.

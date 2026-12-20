@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { format, parseISO, differenceInDays } from 'date-fns';
 
 import { ACHIEVEMENTS } from '@/data/achievements';
-import { sumKcalForDay } from '@/lib/kcal';
+import { isKcalFromReps, kcalForReps, sumKcalForDay } from '@/lib/kcal';
 
 import type { WorkoutEntry, UserStats, DailyGoal } from '@/types/workout';
 import {
@@ -161,9 +161,19 @@ export const useWorkoutStore = create<WorkoutStore>()(
 
       editWorkout: (id, updates) => {
         set((state) => {
-          const workouts = state.workouts.map((workout) =>
-            workout.id === id ? { ...workout, ...updates } : workout
-          );
+          const workouts = state.workouts.map((workout) => {
+            if (workout.id !== id) return workout;
+            const next = { ...workout, ...updates };
+            // Calories that came from reps follow the reps when they change.
+            if (
+              isKcalFromReps(workout) &&
+              updates.reps !== undefined &&
+              updates.activeKcal === undefined
+            ) {
+              next.activeKcal = kcalForReps(updates.reps);
+            }
+            return next;
+          });
 
           return {
             workouts,

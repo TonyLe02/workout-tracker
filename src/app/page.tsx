@@ -36,7 +36,7 @@ import { TopTracks } from '@/components/TopTracks';
 import { WeeklyChart } from '@/components/WeeklyChart';
 
 // Utils/Helpers
-import { sumKcalForDay } from '@/lib/kcal';
+import { kcalForReps, sumKcalForDay } from '@/lib/kcal';
 import { secureGet } from '@/lib/secure-storage';
 import { getSpotifyAuthUrl } from '@/lib/spotify';
 import {
@@ -543,25 +543,37 @@ export default function Home() {
     const today = format(new Date(), 'yyyy-MM-dd');
     const snapshot = useWorkoutStore.getState().workouts;
     const isFirstEver = snapshot.length === 0;
-    const { bestReps } = previousBestPerDay(snapshot, today);
+    const { bestReps, bestKcal } = previousBestPerDay(snapshot, today);
     const previousRepsToday = snapshot
       .filter((entry) => entry.date === today)
       .reduce((sum, entry) => sum + entry.reps, 0);
+    const previousKcalToday = getTodayStats().kcal;
 
+    // Reps carry their calories too (1 kcal per rep), so one tap logs both.
+    const kcal = kcalForReps(reps);
     const entry = addWorkout({
       date: today,
       reps,
-      activeKcal: 0,
+      activeKcal: kcal,
       totalKcal: 0,
     });
 
     // A logged set means the set is over: the rest starts itself.
     useRestTimerStore.getState().autoStartAfterLog();
 
-    const xpEarned = Math.round(reps * XP_PER_REP);
+    // The day's kcal is max(active, total), so a tracker total logged earlier
+    // can absorb these calories: count only what the day actually gained.
+    const newKcalToday = getTodayStats().kcal;
+    const kcalGained = newKcalToday - previousKcalToday;
+    const xpEarned = Math.round(
+      reps * XP_PER_REP + kcalGained * XP_PER_ACTIVE_KCAL
+    );
     showToast({
       message: `Added ${reps.toLocaleString()} reps`,
-      detail: `+${xpEarned.toLocaleString()} XP`,
+      detail:
+        kcalGained > 0
+          ? `+${kcalGained.toLocaleString()} kcal · +${xpEarned.toLocaleString()} XP`
+          : `+${xpEarned.toLocaleString()} XP`,
       action: {
         label: 'Undo',
         onClick: () => deleteWorkout(entry.id),
@@ -571,6 +583,9 @@ export default function Home() {
     const newRepsToday = previousRepsToday + reps;
     if (bestReps > 0 && previousRepsToday <= bestReps && newRepsToday > bestReps) {
       celebratePRIfNew('reps', newRepsToday, today);
+    }
+    if (bestKcal > 0 && previousKcalToday <= bestKcal && newKcalToday > bestKcal) {
+      celebratePRIfNew('kcal', newKcalToday, today);
     }
 
     if (isFirstEver) {
